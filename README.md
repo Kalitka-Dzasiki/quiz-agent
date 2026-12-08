@@ -1,10 +1,14 @@
 # Quiz Agent
 
+[![Live demo](https://img.shields.io/badge/Live_demo-open-2ea44f?style=for-the-badge&logo=githubpages&logoColor=white)](https://kalitka-dzasiki.github.io/quiz-agent/)
+[![tests](https://img.shields.io/github/actions/workflow/status/Kalitka-Dzasiki/quiz-agent/test.yml?branch=main&label=tests&style=for-the-badge)](https://github.com/Kalitka-Dzasiki/quiz-agent/actions/workflows/test.yml)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Gemini API](https://img.shields.io/badge/Gemini-API-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+
 **An AI study coach in the browser.** AI-generated practice quizzes for the German IT specialist apprenticeship **Fachinformatiker/-in für Systemintegration (FISI)** – with spaced repetition of your mistakes and statistics that show your weak topics.
 
 **Live demo:** https://kalitka-dzasiki.github.io/quiz-agent/ – the demo quiz works without an API key.
-
-[![tests](https://github.com/Kalitka-Dzasiki/quiz-agent/actions/workflows/test.yml/badge.svg)](https://github.com/Kalitka-Dzasiki/quiz-agent/actions/workflows/test.yml)
 
 Type a topic (or paste your own notes), get exam-style questions from Google Gemini, answer them yourself and get an explanation for every mistake. Wrong answers go into a *mistake box* and come back until you really know them.
 
