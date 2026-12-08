@@ -129,7 +129,43 @@
   }
   function dayKey(t) { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 
-  const api = { normalize, checkAnswer, sanitizeQuestions, questionId, scheduleReview, dueCards, updateStats, weakTopics, updateStreak, BOX_INTERVALS };
+  // ---------- adaptive difficulty ----------
+  const LEVEL_ORDER = ['basics', 'medium', 'exam'];
+
+  /** Next level for a topic after a quiz: ≥ 90 % → harder, < 60 % → easier, otherwise stay. */
+  function nextLevel(current, rate) {
+    const i = Math.max(0, LEVEL_ORDER.indexOf(current));
+    if (rate >= 0.9) return LEVEL_ORDER[Math.min(i + 1, LEVEL_ORDER.length - 1)];
+    if (rate < 0.6) return LEVEL_ORDER[Math.max(i - 1, 0)];
+    return LEVEL_ORDER[i];
+  }
+
+  /** Key under which a topic's level is stored ("Subnetting  IPv4" and "subnetting ipv4" are the same topic). */
+  function topicKey(topic) { return normalize(topic).replace(/\s+/g, ' '); }
+
+  // ---------- daily plan ----------
+  /**
+   * What to practise today: due mistakes, the weakest topic and whether the streak is at risk.
+   * Returns { due, weakTopic, weakRate, streak, streakAtRisk, doneToday }.
+   */
+  function dailyPlan(box, stats, streak, now) {
+    now = now == null ? Date.now() : now;
+    const weak = weakTopics(stats, 3).filter(w => w.rate < 0.8)[0] || null;
+    const s = Object.assign({ count: 0, last: null }, streak);
+    const doneToday = s.last === dayKey(now);
+    const aliveYesterday = s.last === dayKey(now - DAY);
+    return {
+      due: dueCards(box, now).length,
+      weakTopic: weak ? weak.topic : null,
+      weakRate: weak ? weak.rate : null,
+      streak: doneToday || aliveYesterday ? s.count : 0,
+      streakAtRisk: aliveYesterday && !doneToday && s.count > 0,
+      doneToday,
+    };
+  }
+
+  const api = { normalize, checkAnswer, sanitizeQuestions, questionId, scheduleReview, dueCards, updateStats, weakTopics, updateStreak,
+    nextLevel, topicKey, dailyPlan, LEVEL_ORDER, BOX_INTERVALS };
   root.QuizLogic = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

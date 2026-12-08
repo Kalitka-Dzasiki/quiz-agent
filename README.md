@@ -2,6 +2,10 @@
 
 **An AI study coach in the browser.** AI-generated practice quizzes for the German IT specialist apprenticeship **Fachinformatiker/-in für Systemintegration (FISI)** – with spaced repetition of your mistakes and statistics that show your weak topics.
 
+**Live demo:** https://kalitka-dzasiki.github.io/quiz-agent/ – the demo quiz works without an API key.
+
+[![tests](https://github.com/Kalitka-Dzasiki/quiz-agent/actions/workflows/test.yml/badge.svg)](https://github.com/Kalitka-Dzasiki/quiz-agent/actions/workflows/test.yml)
+
 Type a topic (or paste your own notes), get exam-style questions from Google Gemini, answer them yourself and get an explanation for every mistake. Wrong answers go into a *mistake box* and come back until you really know them.
 
 ![Quiz with explanation](docs/screenshot-quiz.png)
@@ -17,13 +21,16 @@ This app combines both with an AI that can create unlimited new questions for an
 
 ## Features
 
+- **Today's plan** – the agent tells you what to practise now: due mistakes, your weakest topic, your streak
+- **Adaptive difficulty** – per topic: ≥ 90 % moves you up a level, < 60 % moves you down
 - **Any topic or your own notes** – presets like Subnetting, OSI model, Linux permissions, RAID, SQL, IT security, GDPR; or paste a page of notes and get questions only from that text
 - **Three question types** – single choice, multiple choice and short answers (numbers, commands, subnet masks)
 - **Instant check + explanation**, plus *“Explain in more detail”*: a step-by-step explanation of the calculation and a memory hook
 - **Mistake box (Leitner system)** – wrong answers come back after 1, 3, 7 and 16 days
 - **Weak-topic training** – per-topic statistics; one click creates a new quiz on your weakest topics
 - **Daily streak** to build a habit
-- **Levels** from basics to IHK final exam, questions in German or English
+- **Levels** from basics to IHK final exam (or *Auto*), questions in German, English or Ukrainian
+- **Offline demo quiz** (networking basics) – try it without an API key
 - **Keyboard friendly** – `1`–`5` to choose, `Enter` to check / continue
 - **No install, no server** – one static page; progress is stored in the browser
 
@@ -53,7 +60,7 @@ topic / notes ──► prompt (exam rules, level, language, last questions to a
 
 | Part | File | What it does |
 |---|---|---|
-| Learning logic | `src/logic.js` | Answer checking, input normalization (case, spaces, decimal comma), Leitner scheduling, topic statistics, streak – pure functions, unit-tested |
+| Learning logic | `src/logic.js` | Answer checking, input normalization (case, spaces, decimal comma), Leitner scheduling, topic statistics, adaptive level, daily plan, streak – pure functions, unit-tested |
 | AI client | `src/gemini.js` | Gemini REST API with JSON output, timeout via `AbortController`, automatic fallback to another model on 429 / 500 / 503 / 404, per-model cooldown for free-tier limits |
 | UI | `src/app.js`, `index.html`, `styles.css` | Quiz flow, prompts, mistake box, statistics; vanilla JavaScript, no framework |
 | Tests | `tests/logic.test.js` | Node's built-in test runner, run on every push by GitHub Actions |
@@ -78,8 +85,9 @@ No dependencies needed – it uses Node's built-in `node:test` (Node 18+).
 - [x] Mistake box with spaced repetition (Leitner system)
 - [x] Per-topic statistics and weak-topic quizzes
 - [x] Unit tests + GitHub Actions
-- [ ] Adaptive difficulty: the agent raises or lowers the level after each quiz
-- [ ] Study plan: the agent suggests what to practise today (due mistakes + weakest topic)
+- [x] Adaptive difficulty: the agent raises or lowers the level after each quiz
+- [x] Daily plan: due mistakes, weakest topic, streak
+- [x] Offline demo quiz and Ukrainian questions
 - [ ] Exam simulation: 30 mixed questions with a timer, like the IHK exam
 - [ ] Export / import of progress (JSON file)
 - [ ] Integration into my habit RPG *Titan Quest* (quizzes as boss fights)

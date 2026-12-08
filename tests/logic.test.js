@@ -90,3 +90,35 @@ test('streak counts consecutive days', () => {
   s = L.updateStreak(s, d1 + 3 * DAY);
   assert.equal(s.count, 1);
 });
+
+test('adaptive level: up at 90 %, down below 60 %, clamped at both ends', () => {
+  assert.equal(L.nextLevel('medium', 0.9), 'exam');
+  assert.equal(L.nextLevel('medium', 0.59), 'basics');
+  assert.equal(L.nextLevel('medium', 0.75), 'medium');
+  assert.equal(L.nextLevel('exam', 1), 'exam');
+  assert.equal(L.nextLevel('basics', 0), 'basics');
+  assert.equal(L.nextLevel(undefined, 0.95), 'medium');
+});
+
+test('topicKey ignores case and extra spaces', () => {
+  assert.equal(L.topicKey('  Subnetting   IPv4 '), L.topicKey('subnetting ipv4'));
+});
+
+test('daily plan: due mistakes, weakest topic, streak at risk', () => {
+  const now = new Date(2026, 11, 8, 12).getTime();
+  const box = { a: { due: now - 1 }, b: { due: now + DAY } };
+  let stats = {};
+  for (let i = 0; i < 4; i++) stats = L.updateStats(stats, 'Subnetting', i === 0);
+  for (let i = 0; i < 4; i++) stats = L.updateStats(stats, 'OSI', true);
+  const yesterday = { count: 5, last: (() => { const d = new Date(now - DAY); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })() };
+  const p = L.dailyPlan(box, stats, yesterday, now);
+  assert.equal(p.due, 1);
+  assert.equal(p.weakTopic, 'Subnetting');
+  assert.equal(p.streak, 5);
+  assert.equal(p.streakAtRisk, true);
+  assert.equal(p.doneToday, false);
+  const old = L.dailyPlan({}, {}, { count: 9, last: '2020-1-1' }, now);
+  assert.equal(old.streak, 0);
+  assert.equal(old.streakAtRisk, false);
+  assert.equal(old.weakTopic, null);
+});

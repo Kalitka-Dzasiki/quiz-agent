@@ -20,6 +20,11 @@
   <main>
     <!-- HOME -->
     <section id="view-home" class="view">
+      <div class="card plan">
+        <h2>Today's plan</h2>
+        <ul id="plan-list" class="plan-list"></ul>
+      </div>
+
       <div class="card">
         <h1>What do you want to practise?</h1>
         <label class="label" for="topic">Topic</label>
@@ -37,16 +42,18 @@
           </label>
           <label>Level
             <select id="level">
+              <option value="auto" selected>Auto (adapts to you)</option>
               <option value="basics">Basics</option>
-              <option value="medium" selected>Intermediate</option>
+              <option value="medium">Intermediate</option>
               <option value="exam">IHK exam</option>
             </select>
           </label>
           <label>Question language
-            <select id="lang"><option value="de" selected>Deutsch</option><option value="en">English</option></select>
+            <select id="lang"><option value="de" selected>Deutsch</option><option value="en">English</option><option value="uk">Українська</option></select>
           </label>
         </div>
         <button id="btn-start" class="primary big">Start quiz</button>
+        <button id="btn-demo" class="ghost wide">Try the demo quiz – no API key needed</button>
         <p id="home-error" class="error" hidden></p>
       </div>
 
@@ -121,7 +128,7 @@
       <label class="label" for="api-key">Gemini API key</label>
       <input id="api-key" type="password" placeholder="Paste your key from aistudio.google.com" autocomplete="off">
       <p class="muted small">The key is stored only in this browser (localStorage) and sent only to Google's Gemini API.
-        Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>.</p>
+        Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>. No key yet? Close this and try the demo quiz.</p>
       <div class="actions">
         <button id="btn-reset" type="button" class="ghost danger">Reset progress</button>
         <button value="cancel" class="ghost">Close</button>
@@ -130,6 +137,7 @@
     </form>
   </dialog>
 
+  <script src="demo-questions.js"></script>
   <script src="src/logic.js"></script>
   <script src="src/gemini.js"></script>
   <script src="src/app.js"></script>

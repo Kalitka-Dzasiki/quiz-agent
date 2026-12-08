@@ -6,6 +6,8 @@
 
   const PRESETS = ['Subnetting IPv4', 'OSI-Modell', 'IPv6', 'DNS & DHCP', 'Linux-Rechte', 'RAID & Backup',
     'SQL-Grundlagen', 'IT-Sicherheit', 'Datenschutz (DSGVO)', 'Virtualisierung'];
+  const LANGS = { de: 'Deutsch', en: 'English', uk: 'Українська' };
+  const LEVEL_NAMES = { basics: 'Basics', medium: 'Intermediate', exam: 'IHK exam' };
   const LEVELS = {
     basics: 'Grundlagen (Einsteiger, erstes Ausbildungsjahr)',
     medium: 'Mittel (Zwischenprüfung)',
@@ -23,11 +25,12 @@
     stats: store.get('stats', {}),      // topic -> {right, total}
     streak: store.get('streak', { count: 0, last: null }),
     recent: store.get('recent', []),    // recent question texts, to avoid repeats
+    levels: store.get('levels', {}),    // topic -> adaptive level
     quiz: null,                         // current quiz
     lastRequest: null,                  // to repeat "same topic"
     abort: null,
   };
-  const save = () => { store.set('box', state.box); store.set('stats', state.stats); store.set('streak', state.streak); store.set('recent', state.recent.slice(-60)); };
+  const save = () => { store.set('box', state.box); store.set('stats', state.stats); store.set('streak', state.streak); store.set('recent', state.recent.slice(-60)); store.set('levels', state.levels); };
 
   // ---------- helpers ----------
   function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -39,7 +42,7 @@
 
   // ---------- prompts ----------
   function questionPrompt({ topic, notes, count, level, lang }) {
-    const language = lang === 'en' ? 'English' : 'Deutsch';
+    const language = LANGS[lang] || LANGS.de;
     const avoid = state.recent.slice(-25).map(q => '- ' + q).join('\n');
     return `Du bist erfahrener Prüfer der IHK für den Ausbildungsberuf Fachinformatiker/-in für Systemintegration.
 Erstelle ${count} Übungsfragen.
@@ -64,7 +67,7 @@ Antworte NUR mit JSON in genau diesem Format:
   }
 
   function explainPrompt(q, answerText, lang) {
-    const language = lang === 'en' ? 'English' : 'Deutsch';
+    const language = LANGS[lang] || LANGS.de;
     return `Ein Auszubildender (Fachinformatiker Systemintegration) hat diese Frage bearbeitet.
 Frage: ${q.question}
 ${q.options ? 'Optionen: ' + q.options.map((o, i) => `${i}: ${o}`).join(' | ') : ''}
@@ -79,8 +82,20 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
   }
 
   // ---------- home ----------
+  function renderPlan() {
+    const p = L.dailyPlan(state.box, state.stats, state.streak);
+    const items = [];
+    if (p.due) items.push(`<li><span>📦 <b>${p.due}</b> mistake${p.due > 1 ? 's' : ''} to review</span><button class="secondary" data-act="review">Review</button></li>`);
+    if (p.weakTopic) items.push(`<li><span>🎯 Weakest topic: <b>${esc(p.weakTopic)}</b> (${Math.round(p.weakRate * 100)} %)</span><button class="secondary" data-act="weak" data-topic="${esc(p.weakTopic)}">Practise</button></li>`);
+    if (p.doneToday) items.push(`<li><span>✓ Done for today – streak 🔥 ${p.streak}</span></li>`);
+    else if (p.streakAtRisk) items.push(`<li><span>🔥 Finish one quiz today to keep your <b>${p.streak}-day</b> streak</span></li>`);
+    if (!items.length) items.push('<li><span>No plan yet: start your first quiz below – or try the demo.</span></li>');
+    $('plan-list').innerHTML = items.join('');
+    $('streak').textContent = '🔥 ' + p.streak;
+  }
+
   function renderHome() {
-    $('streak').textContent = '🔥 ' + (state.streak.count || 0);
+    renderPlan();
     const due = L.dueCards(state.box);
     const total = Object.values(state.box).filter(c => !c.mastered).length;
     $('due-badge').textContent = '📦 ' + due.length;
@@ -104,7 +119,11 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
   // ---------- quiz generation ----------
   async function startGenerated(request) {
     if (!state.key) { openSettings(); return; }
-    state.lastRequest = request;
+    request = Object.assign({}, request);
+    request.auto = request.level === 'auto';
+    request.key = L.topicKey(request.topic || 'my notes');
+    if (request.auto) request.level = state.levels[request.key] || 'medium';
+    state.lastRequest = Object.assign({}, request, { level: request.auto ? 'auto' : request.level });
     $('home-error').hidden = true;
     $('loading-text').textContent = 'Generating questions…';
     $('loading-log').textContent = '';
@@ -116,7 +135,7 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
       if (!questions.length) throw new Error('The AI returned no usable questions. Please try again.');
       state.recent.push(...questions.map(q => q.question.slice(0, 120)));
       save();
-      startQuiz(questions, { mode: 'new', lang: request.lang });
+      startQuiz(questions, { mode: 'new', lang: request.lang, level: request.level, auto: request.auto, key: request.key, topic: request.topic });
     } catch (e) {
       show('home');
       if (e.message !== 'Cancelled') { $('home-error').textContent = e.message; $('home-error').hidden = false; }
@@ -124,7 +143,7 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
   }
 
   function startQuiz(questions, meta) {
-    state.quiz = { questions, index: 0, results: [], mode: meta.mode, lang: meta.lang || 'de' };
+    state.quiz = Object.assign({ questions, index: 0, results: [] }, meta, { lang: meta.lang || 'de' });
     renderQuestion();
     show('quiz');
   }
@@ -134,7 +153,8 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
     const qz = state.quiz, q = qz.questions[qz.index];
     qz.checked = false;
     $('progress-bar').style.width = (qz.index / qz.questions.length * 100) + '%';
-    $('q-counter').textContent = `Question ${qz.index + 1} of ${qz.questions.length}` + (qz.mode === 'review' ? ' · review' : '');
+    $('q-counter').textContent = `Question ${qz.index + 1} of ${qz.questions.length}` +
+      (qz.mode === 'review' ? ' · review' : qz.mode === 'demo' ? ' · demo' : qz.level ? ' · ' + LEVEL_NAMES[qz.level] : '');
     $('q-topic').textContent = q.topic;
     $('q-text').innerHTML = rich(q.question);
     $('q-hint').textContent = q.type === 'multi' ? 'Select all correct answers.' : q.type === 'input' ? 'Type your answer and press Enter.' : '';
@@ -199,7 +219,7 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
     fb.innerHTML = (ok ? '<b>✓ Correct!</b>' : `<b>✗ Not quite.</b> Correct answer: <b>${rich(solution)}</b>`) +
       (q.explanation ? '\n\n' + rich(q.explanation) : '') + '<div id="more-box"></div>';
     fb.hidden = false;
-    $('btn-check').hidden = true; $('btn-next').hidden = false; $('btn-more').hidden = false;
+    $('btn-check').hidden = true; $('btn-next').hidden = false; $('btn-more').hidden = !state.key;
     $('btn-more').disabled = false;
     $('btn-next').focus();
   }
@@ -233,6 +253,15 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
     $('progress-bar').style.width = '100%';
     $('result-score').textContent = `${right} / ${total} · ${pct}%`;
     $('result-text').textContent = pct >= 90 ? 'Excellent – you know this topic.' : pct >= 70 ? 'Good. Your mistakes are in the mistake box for review.' : 'Keep going – review your mistakes and try a new quiz on this topic.';
+    if (qz.mode === 'new' && qz.auto && total) {
+      const before = qz.level, after = L.nextLevel(before, right / total);
+      state.levels[qz.key] = after;
+      save();
+      if (after !== before) {
+        const up = L.LEVEL_ORDER.indexOf(after) > L.LEVEL_ORDER.indexOf(before);
+        $('result-text').insertAdjacentHTML('beforeend', `<br><span class="level-change ${up ? '' : 'down'}">Level for this topic: ${LEVEL_NAMES[before]} → ${LEVEL_NAMES[after]}</span>`);
+      }
+    }
     $('result-list').innerHTML = qz.results.map(r =>
       `<li><span class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'}</span> ${rich(r.q.question)}${r.ok ? '' : `<br><span class="muted small">Your answer: ${rich(r.answer || '—')}</span>`}</li>`).join('');
     $('btn-retry-wrong').hidden = !qz.results.some(r => !r.ok);
@@ -263,6 +292,16 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
       const topics = L.weakTopics(state.stats, 3).filter(w => w.rate < 0.8).slice(0, 3).map(w => w.topic);
       startGenerated(Object.assign(request(), { topic: 'Schwerpunkt auf meine Schwachstellen: ' + topics.join(', '), notes: '' }));
     };
+    $('btn-demo').onclick = () => {
+      const demo = window.DEMO_QUIZ;
+      const qs = L.sanitizeQuestions(demo.questions.map(q => ({ type: 'single', topic: 'Networking basics', question: q.question, options: q.options, correct: [q.answer], explanation: q.explanation })));
+      startQuiz(qs, { mode: 'demo', lang: 'en' });
+    };
+    $('plan-list').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.act === 'review') $('btn-review').click();
+      if (b.dataset.act === 'weak') startGenerated(Object.assign(request(), { topic: b.dataset.topic, notes: '' }));
+    });
     $('btn-cancel').onclick = () => { if (state.abort) state.abort.abort(); };
     $('btn-check').onclick = check;
     $('btn-next').onclick = next;
@@ -295,7 +334,6 @@ Antworte NUR mit JSON: {"explanation":"..."}`;
     Gemini.setLogger(msg => { $('loading-log').textContent = msg; });
     renderHome();
     show('home');
-    if (!state.key) openSettings();
   }
 
   init();
