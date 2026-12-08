@@ -1,0 +1,10 @@
+{
+  "name": "quiz-agent",
+  "version": "1.0.0",
+  "description": "AI study agent: generated practice quizzes for the German IT specialist exam (FISI) with spaced repetition and weak-topic training",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

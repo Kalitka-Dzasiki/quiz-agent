@@ -1,0 +1,4 @@
+# never commit API keys
+.env
+*.key
+node_modules/

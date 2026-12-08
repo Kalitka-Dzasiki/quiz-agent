@@ -1,84 +1,145 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quiz Agent – AI quiz trainer for IT topics</title>
-<meta name="description" content="Quiz Agent generates practice quizzes on any IT topic with the Gemini API and explains every answer.">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Agent – AI study coach for FISI</title>
+  <meta name="description" content="AI-generated practice quizzes for the German IT specialist exam (Fachinformatiker Systemintegration) with spaced repetition of mistakes.">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<main class="wrap">
-  <header class="head">
-    <h1>Quiz Agent</h1>
-    <p class="lead">Type a topic, get a practice quiz, learn from the explanations. Built for IT exam prep (networks, Linux, databases, IT security).</p>
+  <header class="topbar">
+    <div class="brand"><span class="logo">IK</span> Quiz Agent</div>
+    <div class="top-stats">
+      <span id="streak" title="Days in a row with a finished quiz">🔥 0</span>
+      <span id="due-badge" title="Mistakes due for review">📦 0</span>
+      <button id="btn-settings" class="ghost" title="Settings">⚙ Settings</button>
+    </div>
   </header>
 
-  <section class="card" id="setup">
-    <form id="setupForm">
-      <label>Topic
-        <input id="topic" type="text" required maxlength="120" placeholder="e.g. Subnetting IPv4, Linux file permissions, SQL JOINs">
-      </label>
-      <div class="grid">
-        <label>Questions
-          <select id="count"><option>5</option><option selected>8</option><option>10</option><option>15</option></select>
-        </label>
-        <label>Level
-          <select id="level"><option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option></select>
-        </label>
-        <label>Language
-          <select id="lang"><option value="English">English</option><option value="German">Deutsch</option><option value="Ukrainian">Українська</option></select>
-        </label>
+  <main>
+    <!-- HOME -->
+    <section id="view-home" class="view">
+      <div class="card plan">
+        <h2>Today's plan</h2>
+        <ul id="plan-list" class="plan-list"></ul>
       </div>
-      <details id="keyBox">
-        <summary>Gemini API key <span class="muted" id="keyState"></span></summary>
-        <p class="muted small">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. The key is stored only in this browser (localStorage) and sent only to Google's API.</p>
+
+      <div class="card">
+        <h1>What do you want to practise?</h1>
+        <label class="label" for="topic">Topic</label>
+        <input id="topic" type="text" placeholder="e.g. Subnetting IPv4, OSI-Modell, Linux-Rechte …" autocomplete="off">
+        <div id="chips" class="chips"></div>
+
+        <details class="notes">
+          <summary>…or paste your own notes (questions only from this text)</summary>
+          <textarea id="notes" rows="6" placeholder="Paste a page from your notes or a summary here"></textarea>
+        </details>
+
         <div class="row">
-          <input id="apiKey" type="password" autocomplete="off" placeholder="AIza…">
-          <button type="button" class="btn sec" id="saveKey">Save</button>
-          <button type="button" class="btn sec" id="clearKey">Remove</button>
+          <label>Questions
+            <select id="count"><option>5</option><option selected>10</option><option>15</option></select>
+          </label>
+          <label>Level
+            <select id="level">
+              <option value="auto" selected>Auto (adapts to you)</option>
+              <option value="basics">Basics</option>
+              <option value="medium">Intermediate</option>
+              <option value="exam">IHK exam</option>
+            </select>
+          </label>
+          <label>Question language
+            <select id="lang"><option value="de" selected>Deutsch</option><option value="en">English</option><option value="uk">Українська</option></select>
+          </label>
         </div>
-        <label>Model <span class="muted small">(first available is used, comma-separated)</span>
-          <input id="models" type="text" spellcheck="false">
-        </label>
-      </details>
-      <div class="actions">
-        <button type="submit" class="btn" id="startBtn">Generate quiz</button>
-        <button type="button" class="btn sec" id="demoBtn">Try demo (no key needed)</button>
+        <button id="btn-start" class="primary big">Start quiz</button>
+        <button id="btn-demo" class="ghost wide">Try the demo quiz – no API key needed</button>
+        <p id="home-error" class="error" hidden></p>
       </div>
-      <p class="status" id="status" role="status" aria-live="polite"></p>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>📦 Mistake box</h2>
+          <p class="muted">Wrong answers come back after 1, 3, 7 and 16 days until you know them (Leitner system).</p>
+          <p id="box-info"></p>
+          <button id="btn-review" class="secondary">Review mistakes</button>
+        </div>
+        <div class="card">
+          <h2>📊 Your weak topics</h2>
+          <div id="topic-stats" class="muted">Finish a quiz to see your stats.</div>
+          <button id="btn-weak" class="secondary" hidden>New quiz on weak topics</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOADING -->
+    <section id="view-loading" class="view" hidden>
+      <div class="card center">
+        <div class="spinner"></div>
+        <p id="loading-text">Generating questions…</p>
+        <p id="loading-log" class="muted small"></p>
+        <button id="btn-cancel" class="ghost">Cancel</button>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="view-quiz" class="view" hidden>
+      <div class="card">
+        <div class="progress"><div id="progress-bar"></div></div>
+        <div class="quiz-head">
+          <span id="q-counter" class="muted"></span>
+          <span id="q-topic" class="tag"></span>
+        </div>
+        <h2 id="q-text" class="question"></h2>
+        <p id="q-hint" class="muted small"></p>
+        <div id="q-answers"></div>
+        <div id="feedback" class="feedback" hidden></div>
+        <div class="actions">
+          <button id="btn-quit" class="ghost">Quit</button>
+          <button id="btn-more" class="secondary" hidden>Explain in more detail</button>
+          <button id="btn-check" class="primary">Check</button>
+          <button id="btn-next" class="primary" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="view-result" class="view" hidden>
+      <div class="card center">
+        <h1 id="result-score"></h1>
+        <p id="result-text" class="muted"></p>
+      </div>
+      <div class="card">
+        <h2>Your answers</h2>
+        <ol id="result-list" class="result-list"></ol>
+        <div class="actions">
+          <button id="btn-home" class="ghost">Home</button>
+          <button id="btn-retry-wrong" class="secondary">Repeat my mistakes now</button>
+          <button id="btn-again" class="primary">New quiz, same topic</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS -->
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Settings</h2>
+      <label class="label" for="api-key">Gemini API key</label>
+      <input id="api-key" type="password" placeholder="Paste your key from aistudio.google.com" autocomplete="off">
+      <p class="muted small">The key is stored only in this browser (localStorage) and sent only to Google's Gemini API.
+        Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>. No key yet? Close this and try the demo quiz.</p>
+      <div class="actions">
+        <button id="btn-reset" type="button" class="ghost danger">Reset progress</button>
+        <button value="cancel" class="ghost">Close</button>
+        <button id="btn-save-key" value="save" class="primary">Save</button>
+      </div>
     </form>
-  </section>
+  </dialog>
 
-  <section class="card" id="quiz" hidden>
-    <div class="qhead">
-      <span id="qTopic" class="muted"></span>
-      <span id="qProgress" class="pill"></span>
-    </div>
-    <div class="track"><div class="fill" id="qBar"></div></div>
-    <h2 id="qText"></h2>
-    <div id="qOptions" class="options"></div>
-    <div id="qExplain" class="explain" hidden></div>
-    <div class="actions">
-      <button type="button" class="btn" id="nextBtn" hidden>Next question</button>
-    </div>
-  </section>
-
-  <section class="card" id="result" hidden>
-    <h2>Result</h2>
-    <p class="score" id="score"></p>
-    <div id="review"></div>
-    <div class="actions">
-      <button type="button" class="btn" id="retryWrong">Practice wrong answers again</button>
-      <button type="button" class="btn sec" id="newQuiz">New topic</button>
-    </div>
-  </section>
-
-  <footer class="foot muted small">
-    Plain HTML/CSS/JavaScript · Gemini API · <a href="https://github.com/Kalitka-Dzasiki/quiz-agent">Source on GitHub</a>
-  </footer>
-</main>
-<script src="demo-questions.js"></script>
-<script src="app.js"></script>
+  <script src="demo-questions.js"></script>
+  <script src="src/logic.js"></script>
+  <script src="src/gemini.js"></script>
+  <script src="src/app.js"></script>
 </body>
 </html>
