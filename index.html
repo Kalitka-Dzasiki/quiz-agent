@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Agent – AI quiz trainer for IT topics</title>
+<meta name="description" content="Quiz Agent generates practice quizzes on any IT topic with the Gemini API and explains every answer.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>Quiz Agent</h1>
+    <p class="lead">Type a topic, get a practice quiz, learn from the explanations. Built for IT exam prep (networks, Linux, databases, IT security).</p>
+  </header>
+
+  <section class="card" id="setup">
+    <form id="setupForm">
+      <label>Topic
+        <input id="topic" type="text" required maxlength="120" placeholder="e.g. Subnetting IPv4, Linux file permissions, SQL JOINs">
+      </label>
+      <div class="grid">
+        <label>Questions
+          <select id="count"><option>5</option><option selected>8</option><option>10</option><option>15</option></select>
+        </label>
+        <label>Level
+          <select id="level"><option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option></select>
+        </label>
+        <label>Language
+          <select id="lang"><option value="English">English</option><option value="German">Deutsch</option><option value="Ukrainian">Українська</option></select>
+        </label>
+      </div>
+      <details id="keyBox">
+        <summary>Gemini API key <span class="muted" id="keyState"></span></summary>
+        <p class="muted small">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. The key is stored only in this browser (localStorage) and sent only to Google's API.</p>
+        <div class="row">
+          <input id="apiKey" type="password" autocomplete="off" placeholder="AIza…">
+          <button type="button" class="btn sec" id="saveKey">Save</button>
+          <button type="button" class="btn sec" id="clearKey">Remove</button>
+        </div>
+        <label>Model <span class="muted small">(first available is used, comma-separated)</span>
+          <input id="models" type="text" spellcheck="false">
+        </label>
+      </details>
+      <div class="actions">
+        <button type="submit" class="btn" id="startBtn">Generate quiz</button>
+        <button type="button" class="btn sec" id="demoBtn">Try demo (no key needed)</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="card" id="quiz" hidden>
+    <div class="qhead">
+      <span id="qTopic" class="muted"></span>
+      <span id="qProgress" class="pill"></span>
+    </div>
+    <div class="track"><div class="fill" id="qBar"></div></div>
+    <h2 id="qText"></h2>
+    <div id="qOptions" class="options"></div>
+    <div id="qExplain" class="explain" hidden></div>
+    <div class="actions">
+      <button type="button" class="btn" id="nextBtn" hidden>Next question</button>
+    </div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>Result</h2>
+    <p class="score" id="score"></p>
+    <div id="review"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="retryWrong">Practice wrong answers again</button>
+      <button type="button" class="btn sec" id="newQuiz">New topic</button>
+    </div>
+  </section>
+
+  <footer class="foot muted small">
+    Plain HTML/CSS/JavaScript · Gemini API · <a href="https://github.com/Kalitka-Dzasiki/quiz-agent">Source on GitHub</a>
+  </footer>
+</main>
+<script src="demo-questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
