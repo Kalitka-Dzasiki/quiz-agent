@@ -1,5 +1,10 @@
 # Quiz Agent
 
+[![Live demo](https://img.shields.io/badge/Live_demo-open-2ea44f?style=for-the-badge&logo=githubpages&logoColor=white)](https://kalitka-dzasiki.github.io/quiz-agent/)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Gemini API](https://img.shields.io/badge/Gemini-API-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+
 A small browser app that turns any IT topic into a practice quiz. You type a topic (for example *Subnetting IPv4* or *Linux file permissions*), the app asks the Gemini API for multiple-choice questions, and after each answer it explains why the answer is right or wrong.
 
 I built it to prepare for IT exams: networks, Linux, databases and IT security.
